@@ -1,0 +1,17 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync(require('node:path').join(__dirname,'../app.js'),'utf8').split("$('nav').onclick=")[0];
+const ctx=vm.createContext({window:{INVOICEKU_CONFIG:{}},console,Intl,Date,Math,JSON});
+vm.runInContext(source,ctx);
+vm.runInContext(`globalThis.sample={number:'INV-TEST',date:'2026-12-01',due:'2026-12-15',seller:{name:'Seller'},buyer:{name:'Buyer'},items:[{description:'A',qty:2,price:100000},{description:'B',qty:1,price:50000}],discount:5,tax:10,payments:[{amount:100000}]}`,ctx);
+assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext('calc(sample)',ctx))),{subtotal:250000,discount:12500,taxable:237500,tax:23750,total:261250,paid:100000,balance:161250});
+assert.doesNotThrow(()=>vm.runInContext('validate(sample)',ctx));
+assert.throws(()=>vm.runInContext("validate({...sample,date:'2026-02-30'})",ctx),/Tanggal/);
+assert.throws(()=>vm.runInContext('validate({...sample,tax:101})',ctx),/Diskon/);
+assert.throws(()=>vm.runInContext('validate({...sample,payments:[{amount:999999}]})',ctx),/Total/);
+assert.equal(vm.runInContext("status({...sample,payments:[{amount:261250}]})",ctx),'Lunas');
+assert.equal(vm.runInContext("status({...sample,due:'2000-01-01'})",ctx),'Jatuh tempo');
+assert.equal(vm.runInContext("esc('<script>')",ctx),'&lt;script&gt;');
+vm.runInContext(`records=[{kind:'settings',data:{name:'Seller'}}];globalThis.raw={nomor:'INV-1',tanggal:'2026-12-01',jatuh_tempo:'2026-12-15',pelanggan:'Buyer',alamat:'',email:'',deskripsi:'A',qty:2,harga:100000,diskon_persen:5,pajak_persen:10,catatan:'',_row:2}`,ctx);
+assert.equal(vm.runInContext("bulkConvert([raw,{...raw,deskripsi:'B',qty:1,harga:50000,_row:3}])[0].items.length",ctx),2);
+assert.throws(()=>vm.runInContext("bulkConvert([raw,{...raw,pelanggan:'Other',_row:3}])",ctx),/Metadata/);
+console.log('PASS: 10 core calculation, validation, status, escaping and bulk grouping checks');
