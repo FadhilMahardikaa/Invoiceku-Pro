@@ -1,1 +1,186 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>InvoiceKu Pro</title><link rel="stylesheet" href="style.css"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script><script defer src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script><script defer src="config.js"></script><script defer src="app.js"></script></head><body><div id="auth" class="auth"><div class="auth-card"><span class="brand">◈ InvoiceKu <b>PRO</b></span><h1>Kelola tagihan lebih cerdas.</h1><p id="auth-info">Masuk ke workspace bisnis Anda.</p><form id="auth-form"><label>Email<input id="email" type="email" required autocomplete="email"></label><label>Password<input id="password" type="password" minlength="8" required autocomplete="current-password"></label><button type="submit">Masuk</button><button type="button" id="register" class="secondary">Daftar akun</button><button type="button" id="recover" class="link">Lupa password</button></form><button id="demo" class="secondary">Coba mode lokal (tanpa akun)</button><p class="muted">Mode lokal menyimpan data pada browser ini saja. Jangan gunakan untuk data rahasia di perangkat bersama.</p></div></div><div id="workspace" hidden><aside><div class="brand">◈ InvoiceKu <b>PRO</b></div><small>WORKSPACE</small><nav id="nav"></nav><div class="account"><span id="account"></span><button id="logout" class="secondary">Keluar</button></div></aside><main><header><div><small class="muted">INVOICE & BILLING MANAGEMENT</small><h1 id="page-title">Dashboard</h1></div><button id="new-invoice">+ Buat invoice</button></header><div id="content"></div><footer>InvoiceKu Pro · IDR · Data sesuai workspace aktif</footer></main></div><div id="toast" role="status" aria-live="polite"></div><dialog id="modal"><div class="modal-head"><h2 id="modal-title"></h2><button id="close-modal" class="secondary" aria-label="Tutup">×</button></div><div id="modal-content"></div></dialog></body></html>
+
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>InvoiceKu Pro v2 — Premium Workspace</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <script defer src="config.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="auth" class="auth-layout">
+    <section class="auth-showcase">
+      <div class="showcase-top">
+        <div class="brand large"><span class="brand-mark">▣</span><span>InvoiceKu <b>PRO</b></span></div>
+        <span class="showcase-pill">Business Workspace</span>
+      </div>
+      <div class="showcase-copy">
+        <span class="eyebrow">SMARTER INVOICING EXPERIENCE</span>
+        <h1>Invoice modern untuk bisnis yang lebih terorganisir.</h1>
+        <p>Kelola tagihan, pembayaran, pelanggan, dan laporan Excel/PDF profesional dalam satu workspace yang rapi dan mudah digunakan.</p>
+      </div>
+      <div class="showcase-window">
+        <div class="window-bar">
+          <span></span><span></span><span></span>
+          <div class="window-address">https://invoiceku-pro.netlify.app</div>
+        </div>
+        <div class="window-content">
+          <aside class="mini-side">
+            <div class="mini-side-brand">InvoiceKu.</div>
+            <div class="mini-search">Search</div>
+            <div class="mini-nav active">Dashboard</div>
+            <div class="mini-nav">Invoices</div>
+            <div class="mini-nav">Clients</div>
+            <div class="mini-nav">Reports</div>
+          </aside>
+          <section class="mini-main">
+            <div class="mini-banner">Introducing smart billing workflow <button>Connect</button></div>
+            <div class="mini-stats">
+              <div><small>Drafts</small><strong>$28,250</strong></div>
+              <div><small>Completed</small><strong>$59,325</strong></div>
+              <div><small>Awaiting</small><strong>$59,325</strong></div>
+              <div><small>Overdue</small><strong>$82,430</strong></div>
+            </div>
+            <div class="mini-table">
+              <div class="mini-table-head"></div>
+              <div class="mini-row"></div>
+              <div class="mini-row"></div>
+              <div class="mini-row"></div>
+              <div class="mini-row"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div class="showcase-foot">
+        <span>Secure cloud workspace</span>
+        <span>Excel & PDF export</span>
+        <span>Supabase authentication</span>
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-top">
+        <span>Premium UI/UX Experience</span>
+        <button id="auth-theme" class="secondary icon-btn" type="button" aria-label="Ubah tema">☾</button>
+      </div>
+      <div class="auth-card">
+        <span class="eyebrow">INVOICEKU PRO V2</span>
+        <h1 id="auth-title">Selamat datang kembali</h1>
+        <p id="auth-info">Masuk untuk mengelola bisnis Anda.</p>
+        <div class="auth-tabs" role="group" aria-label="Mode autentikasi">
+          <button id="tab-login" type="button" aria-pressed="true">Masuk</button>
+          <button id="tab-register" type="button" aria-pressed="false">Daftar</button>
+        </div>
+        <form id="auth-form">
+          <label id="name-label" hidden>Nama lengkap<input id="full-name" autocomplete="name" maxlength="100"></label>
+          <label>Alamat email<input id="email" type="email" required autocomplete="email" placeholder="nama@email.com"></label>
+          <label id="pass-label">Password
+            <span class="password-wrap">
+              <input id="password" type="password" minlength="8" required autocomplete="current-password" placeholder="Minimal 8 karakter">
+              <button id="toggle-password" type="button" class="secondary" aria-label="Tampilkan password">Lihat</button>
+            </span>
+          </label>
+          <div id="strength" hidden>
+            <div class="strength-track"><span id="strength-bar"></span></div>
+            <small id="strength-text"></small>
+          </div>
+          <div class="auth-options">
+            <label id="remember-label" class="check-label"><input id="remember" type="checkbox" checked> Ingat email saya</label>
+            <button type="button" id="recover" class="link">Lupa password?</button>
+          </div>
+          <button id="login-submit" type="submit">Masuk ke workspace →</button>
+          <button type="button" id="register" hidden>Buat akun</button>
+          <button type="button" id="back-login" class="link" hidden>Kembali ke login</button>
+          <p id="auth-feedback" role="status" aria-live="polite" hidden></p>
+        </form>
+        <div class="or-line" id="or-line">atau</div>
+        <button id="google-login" class="secondary" type="button"><span class="google-g">G</span> Lanjutkan dengan Google</button>
+        <button id="demo" class="secondary" type="button">Jelajahi mode lokal ↗</button>
+        <p class="muted demo-note">Mode lokal menyimpan data pada browser ini saja. Hindari data sensitif pada perangkat bersama.</p>
+      </div>
+      <footer>© 2026 InvoiceKu Pro · Workspace modern untuk invoice bisnis</footer>
+    </section>
+  </div>
+
+  <div id="workspace" hidden>
+    <aside class="sidebar-shell">
+      <div class="side-brand">
+        <div class="brand"><span class="brand-mark">▣</span><span class="brand-text">InvoiceKu <b>PRO</b></span></div>
+        <button id="collapse" type="button" aria-label="Ciutkan navigasi">‹</button>
+      </div>
+      <div class="side-search-wrap">
+        <span class="side-search-icon">⌕</span>
+        <input class="side-search" placeholder="Search" aria-label="Search navigation" readonly>
+        <kbd>⌘ K</kbd>
+      </div>
+      <small class="nav-label">MENU</small>
+      <nav id="nav"></nav>
+      <div class="side-footer">
+        <small class="nav-label">AKUN AKTIF</small>
+        <div class="side-account-card">
+          <div class="side-account-avatar" id="account-avatar">U</div>
+          <div class="side-account-text">
+            <strong id="account-name">Workspace saya</strong>
+            <span id="account"></span>
+          </div>
+        </div>
+        <div class="side-actions">
+          <button id="theme" class="secondary">Dark mode</button>
+          <button id="logout" class="secondary">Sign out</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="app-shell">
+      <div class="browser-frame">
+        <div class="browser-topbar">
+          <div class="browser-actions"><span></span><span></span><span></span></div>
+          <div class="browser-url">https://invoiceku-pro.netlify.app/workspace</div>
+          <div class="browser-tools">
+            <button id="mobile-menu" class="secondary icon-btn" aria-label="Buka menu">☰</button>
+            <button id="global-search" class="secondary search-trigger">⌕ Search <kbd>Ctrl K</kbd></button>
+            <details id="profile-menu">
+              <summary id="avatar" aria-label="Menu akun">U</summary>
+              <div class="profile-pop">
+                <strong>Akun saya</strong>
+                <small id="profile-email"></small>
+                <button id="profile-settings" class="secondary">Pengaturan profil</button>
+                <button id="profile-logout" class="secondary">Keluar</button>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div class="page-shell">
+          <div class="page-heading">
+            <div>
+              <div class="page-breadcrumb muted">Workspace / <span id="crumb">Dashboard</span></div>
+              <h1 id="page-title">Dashboard</h1>
+              <p id="page-subtitle" class="muted"></p>
+            </div>
+            <button id="new-invoice">+ Create invoice</button>
+          </div>
+          <div id="content"></div>
+          <footer>InvoiceKu Pro v2 · Premium UI/UX Experience</footer>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="modal">
+    <div class="modal-head">
+      <h2 id="modal-title"></h2>
+      <button id="close-modal" class="secondary" aria-label="Tutup">×</button>
+    </div>
+    <div id="modal-content"></div>
+  </dialog>
+</body>
+</html>
