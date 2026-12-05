@@ -52,7 +52,77 @@ function filename(s){return String(s).replace(/[^a-zA-Z0-9_.-]/g,'_').slice(0,10
 function download(blob,name){let u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
 async function saveBook(w,name){download(new Blob([await w.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name+'.xlsx')}
 function uniqueSheet(w,s){let base=String(s).replace(/[\\/*?:\[\]]/g,'_').slice(0,26)||'Invoice',n=base,i=2;while(w.getWorksheet(n))n=base+'_'+i++;return n}
-function invoiceSheet(w,d){let t=calc(d),s=w.addWorksheet(uniqueSheet(w,d.number),{pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0},views:[{showGridLines:false}]});s.columns=[{width:21},{width:37},{width:14},{width:22},{width:23}];let color=colors[d.template]||colors.blue;s.mergeCells('A1:E1');s.getCell('A1').value='INVOICE  |  '+d.number;s.getCell('A1').font={size:22,bold:true,color:{argb:'FF'+color}};s.getRow(1).height=35;for(let [row,label,val] of [[3,'Perusahaan',d.seller.name],[4,'Alamat',d.seller.address],[5,'Kontak',[d.seller.email,d.seller.phone].filter(Boolean).join(' / ')],[6,'NPWP / ID pajak',d.seller.taxId],[7,'Pelanggan',d.buyer.name],[8,'Alamat pelanggan',d.buyer.address],[9,'Tanggal invoice',d.date],[10,'Jatuh tempo',d.due]]){s.mergeCells(`B${row}:E${row}`);s.getCell(`A${row}`).value=label;s.getCell(`B${row}`).value=val||'';s.getCell(`A${row}`).font={bold:true};s.getCell(`B${row}`).alignment={wrapText:true};s.getRow(row).height=28}if(safeLogo(d.seller.logo)){let image=w.addImage({base64:d.seller.logo,extension:d.seller.logo.startsWith('data:image/png')?'png':'jpeg'});s.addImage(image,{tl:{col:4,row:0},ext:{width:100,height:45}})}let h=12;s.getRow(h).values=['No','Deskripsi','Qty','Harga (Rp)','Jumlah (Rp)'];headerRow(s.getRow(h),color);d.items.forEach((i,k)=>{let n=h+1+k;s.getRow(n).values=[k+1,i.description,+i.qty,+i.price,{formula:`ROUND(C${n}*D${n},2)`,result:round(+i.qty*+i.price)}];s.getCell(`B${n}`).alignment={wrapText:true};for(let col of ['D','E'])s.getCell(col+n).numFmt=fmt;s.getRow(n).height=25});let n=h+d.items.length+2;function totalRow(offset,label,value){let row=n+offset;s.mergeCells(`B${row}:D${row}`);s.getCell(`B${row}`).value=label;s.getCell(`E${row}`).value=value;s.getCell(`E${row}`).numFmt=fmt;s.getRow(row).height=23;if([5,7].includes(offset))headerRow(s.getRow(row),color)}totalRow(0,'Subtotal',{formula:`SUM(E${h+1}:E${n-2})`,result:t.subtotal});totalRow(1,'Diskon (%)',num(d.discount)/100);s.getCell(`E${n+1}`).numFmt='0.00%';totalRow(2,'Nilai diskon',{formula:`ROUND(E${n}*E${n+1},2)`,result:t.discount});totalRow(3,'Pajak (%)',num(d.tax)/100);s.getCell(`E${n+3}`).numFmt='0.00%';totalRow(4,'Nilai pajak',{formula:`ROUND((E${n}-E${n+2})*E${n+3},2)`,result:t.tax});totalRow(5,'Total tagihan',{formula:`E${n}-E${n+2}+E${n+4}`,result:t.total});totalRow(6,'Pembayaran',t.paid);totalRow(7,'Sisa tagihan',{formula:`E${n+5}-E${n+6}`,result:t.balance});for(let [k,v] of [[n+9,'Pembayaran: '+(d.seller.bank||'')],[n+10,'Catatan: '+(d.notes||'')]]){s.mergeCells(`A${k}:E${k}`);s.getCell(`A${k}`).value=v;s.getCell(`A${k}`).alignment={wrapText:true};s.getRow(k).height=40}s.pageSetup.printArea=`A1:E${n+10}`;return s}
+function invoiceSheet(w,d){
+  const t=calc(d), color=colors[d.template]||colors.blue, ink='26364A', muted='64748B', line='DCE4EE', light='F1F5F9';
+  const s=w.addWorksheet(uniqueSheet(w,d.number),{views:[{showGridLines:false,zoomScale:85}],pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:0.3,right:0.3,top:0.4,bottom:0.4,header:0.15,footer:0.15}}});
+  w.calcProperties.fullCalcOnLoad=true;
+  s.columns=[6,15,15,14,10,12,12,24].map(width=>({width}));
+  const rupiah='"Rp" #,##0.00;[Red]("Rp" #,##0.00);"Rp" 0.00';
+  const solid=c=>({type:'pattern',pattern:'solid',fgColor:{argb:'FF'+c}});
+  const edge={style:'thin',color:{argb:'FF'+line}};
+  function put(row,a,b,value,opt={}){
+    if(a!==b)s.mergeCells(`${a}${row}:${b}${row}`);
+    const c=s.getCell(`${a}${row}`);c.value=value??'';
+    c.font={name:'Calibri',size:opt.size||11,bold:!!opt.bold,color:{argb:'FF'+(opt.color||ink)}};
+    c.alignment={vertical:'middle',horizontal:opt.align||'left',wrapText:opt.wrap!==false,indent:opt.indent||0};
+    if(opt.fill)c.fill=solid(opt.fill);
+    if(opt.border)c.border={top:edge,bottom:edge,left:edge,right:edge};
+    if(opt.fmt)c.numFmt=opt.fmt;
+    return c;
+  }
+  function height(row,h){s.getRow(row).height=h;}
+  function lines(v,width){return String(v??'').split(/\r?\n/).reduce((n,p)=>n+Math.max(1,Math.ceil(p.length/width)),0);}
+  function bar(row,a,b,label){put(row,a,b,label,{fill:color,color:'FFFFFF',bold:true,size:10,indent:1});}
+  function text(v){return String(v??'').trim()||'—';}
+  function date(v){return new Date(v+'T00:00:00Z');}
+  function logoSize(data){
+    try{const x=atob(data.split(',')[1]), b=i=>x.charCodeAt(i), u16=i=>b(i)*256+b(i+1),u32=i=>u16(i)*65536+u16(i+2);
+      if(data.startsWith('data:image/png'))return [u32(16),u32(20)];
+      let p=2;while(p+8<x.length){if(b(p++)!==255)break;let m=b(p++);while(m===255)m=b(p++);if(m===0xda||m===0xd9)break;let l=u16(p);if([192,193,194,195,197,198,199,201,202,203,205,206,207].includes(m))return [u16(p+5),u16(p+3)];if(l<2)break;p+=l;}
+    }catch(e){}return [2,1];
+  }
+  height(1,34);height(2,23);
+  put(1,'F','H','INVOICE',{size:28,bold:true,color,align:'right'});
+  put(2,'F','H',d.number,{size:13,bold:true,align:'right'});
+  if(safeLogo(d.seller.logo)){
+    const [iw,ih]=logoSize(d.seller.logo), scale=Math.min(210/Math.max(1,iw),63/Math.max(1,ih));
+    const image=w.addImage({base64:d.seller.logo,extension:d.seller.logo.startsWith('data:image/png')?'png':'jpeg'});
+    s.addImage(image,{tl:{col:0.15,row:0.1},ext:{width:iw*scale,height:ih*scale},editAs:'oneCell'});
+  }else put(1,'A','E','INVOICE / TAGIHAN',{size:12,bold:true,color});
+  height(3,5);put(3,'A','H','',{fill:color});
+  height(4,8);
+  bar(5,'A','E','DITERBITKAN OLEH');bar(5,'F','H','INFORMASI INVOICE');height(5,23);
+  put(6,'A','E',text(d.seller.name),{size:15,bold:true});put(6,'F','G','Tanggal',{color:muted,size:10});put(6,'H','H',date(d.date),{fmt:'[$-421]dd mmmm yyyy',align:'right'});height(6,Math.max(29,lines(d.seller.name,45)*20));
+  put(7,'A','E',text(d.seller.address));put(7,'F','G','Jatuh tempo',{color:muted,size:10});put(7,'H','H',date(d.due),{fmt:'[$-421]dd mmmm yyyy',align:'right'});height(7,Math.max(24,lines(d.seller.address,48)*15+8));
+  put(8,'A','E',text([d.seller.email,d.seller.phone].filter(Boolean).join(' / ')),{color:muted,size:10});put(8,'F','H','Mata uang: IDR',{color:muted,align:'right'});height(8,Math.max(21,lines([d.seller.email,d.seller.phone].filter(Boolean).join(' / '),48)*15+5));
+  put(9,'A','E','NPWP / ID pajak: '+text(d.seller.taxId),{color:muted,size:10});height(9,Math.max(21,lines(d.seller.taxId,40)*15+5));
+  height(10,8);bar(11,'A','H','DITAGIHKAN KEPADA');height(11,23);
+  put(12,'A','H',text(d.buyer.name),{size:14,bold:true});height(12,Math.max(25,lines(d.buyer.name,85)*19));
+  put(13,'A','H',text(d.buyer.address));height(13,Math.max(22,lines(d.buyer.address,90)*15+8));
+  put(14,'A','H',text(d.buyer.email),{color:muted,size:10});height(14,Math.max(20,lines(d.buyer.email,90)*14+5));height(15,10);
+  const h=16;
+  for(const [a,b,v,align] of [['A','A','No.','center'],['B','D','Deskripsi barang / jasa','left'],['E','E','Qty','center'],['F','G','Harga satuan','right'],['H','H','Jumlah','right']])put(h,a,b,v,{fill:color,color:'FFFFFF',bold:true,align, border:true});height(h,27);
+  d.items.forEach((i,k)=>{const r=h+1+k, fill=k%2===0?'FFFFFF':light, base={fill,border:true};
+    put(r,'A','A',k+1,{...base,align:'center'});put(r,'B','D',i.description,base);put(r,'E','E',+i.qty,{...base,align:'center',fmt:'#,##0.####'});put(r,'F','G',+i.price,{...base,align:'right',fmt:rupiah});put(r,'H','H',{formula:`ROUND(E${r}*F${r},2)`,result:round(+i.qty*+i.price)},{...base,align:'right',fmt:rupiah,bold:true});height(r,Math.max(25,lines(i.description,38)*15+9));
+  });
+  const n=h+d.items.length+2; height(n-1,10);
+  bar(n,'A','E','INFORMASI PEMBAYARAN');
+  function total(offset,label,value,opt={}){const r=n+offset, strong=opt.strong;put(r,'F','G',label,{bold:!!strong||offset===0,fill:strong?color:light,color:strong?'FFFFFF':ink,size:10,border:true});put(r,'H','H',value,{bold:!!strong||offset===0,fill:strong?color:'FFFFFF',color:strong?'FFFFFF':ink,align:'right',fmt:opt.percent?'0.00%':rupiah,border:true});height(r, strong?30:23);}
+  total(0,'Subtotal',{formula:`SUM(H${h+1}:H${n-2})`,result:t.subtotal});
+  total(1,'Diskon (%)',num(d.discount)/100,{percent:true});
+  total(2,'Nilai diskon',{formula:`ROUND(H${n}*H${n+1},2)`,result:t.discount});
+  total(3,'Pajak (%)',num(d.tax)/100,{percent:true});
+  total(4,'Nilai pajak',{formula:`ROUND((H${n}-H${n+2})*H${n+3},2)`,result:t.tax});
+  total(5,'TOTAL TAGIHAN',{formula:`ROUND(H${n}-H${n+2}+H${n+4},2)`,result:t.total},{strong:true});
+  total(6,'Dibayar',t.paid);
+  total(7,'SISA TAGIHAN',{formula:`ROUND(H${n+5}-H${n+6},2)`,result:t.balance},{strong:true});
+  function block(start,end,value){s.mergeCells(`A${start}:E${end}`);const c=s.getCell(`A${start}`);c.value=text(value);c.font={name:'Calibri',size:11,color:{argb:'FF'+ink}};c.alignment={vertical:'top',wrapText:true};const needed=lines(value,48)*16+12;const available=Array.from({length:end-start+1},(_,i)=>s.getRow(start+i).height||23).reduce((a,b)=>a+b,0);if(needed>available)height(end,(s.getRow(end).height||23)+needed-available);}
+  block(n+1,n+3,d.seller.bank);bar(n+4,'A','E','CATATAN');block(n+5,n+7,d.notes);
+  height(n+8,12);put(n+9,'F','H','Hormat kami,',{align:'center',color:muted});height(n+9,21);height(n+10,42);put(n+11,'F','H',text(d.seller.name),{align:'center',bold:true});height(n+11,Math.max(24,lines(d.seller.name,40)*16+5));
+  put(n+12,'A','H','Terima kasih atas kepercayaan Anda.',{align:'center',color:muted,size:10,fill:light});height(n+12,24);
+  s.pageSetup.printArea=`A1:H${n+12}`;s.pageSetup.printTitlesRow=`${h}:${h}`;
+  return s;
+}
 async function exportInvoice(d){validate(d);let w=workbook();invoiceSheet(w,d);await saveBook(w,filename(d.number))}
 function tab(w,name,headers,rows){let s=w.addWorksheet(name,{views:[{state:'frozen',ySplit:1,showGridLines:false}]});s.columns=headers.map(h=>({width:Math.max(16,h.length+5)}));s.addRow(headers);headerRow(s.getRow(1));rows.forEach(r=>s.addRow(r));s.autoFilter={from:{row:1,column:1},to:{row:1,column:headers.length}};return s}
 async function reportExport(rows){let w=workbook(),r=tab(w,'Rekap invoice',['Nomor','Tanggal','Jatuh tempo','Pelanggan','Subtotal','Diskon','Pajak','Total','Dibayar','Sisa','Status','Hari terlambat'],rows.map(r=>{let d=r.data,t=calc(d);return [d.number,d.date,d.due,d.buyer.name,t.subtotal,t.discount,t.tax,t.total,t.paid,t.balance,status(d),age(d)]}));for(let i=2;i<=rows.length+1;i++){let t=calc(rows[i-2].data);r.getCell(`H${i}`).value={formula:`E${i}-F${i}+G${i}`,result:t.total};r.getCell(`J${i}`).value={formula:`H${i}-I${i}`,result:t.balance};for(let j=5;j<=10;j++)r.getCell(i,j).numFmt=fmt}let s=summary(rows),m=tab(w,'Ringkasan',['Indikator','Nilai'],[['Total tagihan',s.total],['Total pembayaran',s.paid],['Piutang',s.balance],['Piutang jatuh tempo',s.late]]);for(let i=2;i<=5;i++)m.getCell(i,2).numFmt=fmt;if(rows.length){for(let [i,c,v] of [[2,'H',s.total],[3,'I',s.paid],[4,'J',s.balance]])m.getCell(i,2).value={formula:`SUM('Rekap invoice'!${c}2:${c}${rows.length+1})`,result:v}}let p=tab(w,'Pembayaran',['Nomor invoice','Tanggal bayar','Jumlah','Metode','Referensi'],rows.flatMap(r=>(r.data.payments||[]).map(p=>[r.data.number,p.date,p.amount,p.method,p.reference])));p.getColumn(3).numFmt=fmt;let a=tab(w,'Umur piutang',['Kelompok','Nilai'],['Belum lewat tempo','1-30 hari','31-60 hari','61-90 hari','>90 hari'].map((label,i)=>[label,rows.filter(r=>{let a=age(r.data);return (a===0?0:a<=30?1:a<=60?2:a<=90?3:4)===i}).reduce((s,r)=>s+calc(r.data).balance,0)]));a.getColumn(2).numFmt=fmt;await saveBook(w,'InvoiceKu-Laporan-'+today())}
