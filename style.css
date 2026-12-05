@@ -1,5 +1,3 @@
-
-
 :root{
   --bg:#f3f5f8;--surface:#ffffff;--surface-2:#f8fafc;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;
   --primary:#5a3df0;--primary-2:#6d5efc;--success:#22c55e;--warning:#f59e0b;--danger:#ef4444;--info:#3b82f6;
@@ -28,4 +26,41 @@ h1,h2,h3{margin:0}p{line-height:1.6}.muted,small{color:var(--muted)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media print{body{background:#fff}body *{visibility:hidden}#print-area,#print-area *{visibility:visible}#print-area{position:absolute;left:0;top:0;width:100%;border:none;padding:0} @page{size:A4;margin:15mm}}
 
+/* Sidebar scroll fix v2.1 */
+.sidebar-shell {
+    align-self: start;
+    height: calc(100vh - 36px);
+    height: calc(100dvh - 36px);
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #c4b5fd transparent;
+    gap: 12px;
+}
+.sidebar-shell > * { flex-shrink: 0; }
+.sidebar-shell nav {
+    flex: 0 0 auto;
+    overflow: visible;
+    gap: 5px;
+}
+.sidebar-shell nav button {
+    padding-block: 10px;
+    min-height: 42px;
+    font-size: 14px;
+    border-radius: 12px;
+}
+.sidebar-shell .side-footer {
+    flex: 0 0 auto;
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+}
+@media (max-width: 860px) {
+    .sidebar-shell {
+        height: auto;
+        max-height: calc(100dvh - 32px);
+    }
+}
 
