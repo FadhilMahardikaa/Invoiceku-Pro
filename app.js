@@ -38,7 +38,7 @@ function editor(){let d=draft.data;let cs=all('customer'),ps=all('product');$('c
 function syncForm(){let f=$('invoice-form');if(!f)return;let v=Object.fromEntries(new FormData(f)),d=draft.data;for(let k of ['number','date','due','template','notes','discount','tax'])d[k]=v[k];Object.assign(d.seller,{name:v.sellerName,address:v.sellerAddress,bank:v.sellerBank});Object.assign(d.buyer,{name:v.buyerName,address:v.buyerAddress,email:v.buyerEmail})}
 function drawItems(){$('item-rows').innerHTML=draft.data.items.map((i,n)=>`<tr>${['description','qty','price'].map(k=>`<td><input aria-label="${k}" data-field="${k}" data-index="${n}" type="${k==='description'?'text':'number'}" ${k==='description'?'':'min="0" step="any"'} value="${esc(i[k])}" required></td>`).join('')}<td>${btn('×','remove-item',n,'danger')}</td></tr>`).join('')}
 function safeLogo(s){return /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s||'')?s:''}
-function preview(){let d=draft.data,t=calc(d);$('print-area').innerHTML=`<article class="invoice-paper ${['blue','green','minimal'].includes(d.template)?d.template:'blue'}"><div class="invoice-top"><div><h1>INVOICE</h1><strong>${esc(d.number)}</strong></div><div class="right">${safeLogo(d.seller.logo)?`<img src="${safeLogo(d.seller.logo)}" alt="Logo">`:''}<br><strong>${esc(d.seller.name)}</strong><p>${esc(d.seller.address)}</p></div></div><div class="grid" style="margin-top:15px"><div><small>DITAGIHKAN KEPADA</small><p><strong>${esc(d.buyer.name)}</strong><br>${esc(d.buyer.address)}<br>${esc(d.buyer.email)}</p></div><div class="right"><small>TANGGAL / JATUH TEMPO</small><p>${esc(d.date)}<br>${esc(d.due)}</p></div></div>${table(['Barang / jasa','Qty','Harga','Jumlah'],d.items.map(i=>`<tr><td>${esc(i.description)}</td><td>${esc(i.qty)}</td><td>${money(num(i.price))}</td><td>${money(round(num(i.qty)*num(i.price)))}</td></tr>`))}<div class="totals">${[['Subtotal',t.subtotal],['Diskon',-t.discount],['Pajak',t.tax],['Total',t.total],['Dibayar',t.paid],['Sisa tagihan',t.balance]].map(([k,v])=>`<div class="${k==='Total'||k==='Sisa tagihan'?'grand':''}"><span>${k}</span><span>${money(v)}</span></div>`).join('')}</div><h3>Informasi pembayaran</h3><p style="white-space:pre-wrap">${esc(d.seller.bank)}</p><h3>Catatan</h3><p style="white-space:pre-wrap">${esc(d.notes)}</p></article>`}
+function preview(){let d=draft.data,t=calc(d);$('print-area').innerHTML=`<article class="invoice-paper ${['blue','green','minimal'].includes(d.template)?d.template:'blue'}"><div class="invoice-top"><div><h1>INVOICE</h1><strong>${esc(d.number)}</strong></div><div class="right">${invoiceLogo(d)?`<img src="${invoiceLogo(d)}" alt="Logo">`:''}<br><strong>${esc(d.seller.name)}</strong><p>${esc(d.seller.address)}</p></div></div><div class="grid" style="margin-top:15px"><div><small>DITAGIHKAN KEPADA</small><p><strong>${esc(d.buyer.name)}</strong><br>${esc(d.buyer.address)}<br>${esc(d.buyer.email)}</p></div><div class="right"><small>TANGGAL / JATUH TEMPO</small><p>${esc(d.date)}<br>${esc(d.due)}</p></div></div>${table(['Barang / jasa','Qty','Harga','Jumlah'],d.items.map(i=>`<tr><td>${esc(i.description)}</td><td>${esc(i.qty)}</td><td>${money(num(i.price))}</td><td>${money(round(num(i.qty)*num(i.price)))}</td></tr>`))}<div class="totals">${[['Subtotal',t.subtotal],['Diskon',-t.discount],['Pajak',t.tax],['Total',t.total],['Dibayar',t.paid],['Sisa tagihan',t.balance]].map(([k,v])=>`<div class="${k==='Total'||k==='Sisa tagihan'?'grand':''}"><span>${k}</span><span>${money(v)}</span></div>`).join('')}</div><h3>Informasi pembayaran</h3><p style="white-space:pre-wrap">${esc(d.seller.bank)}</p><h3>Catatan</h3><p style="white-space:pre-wrap">${esc(d.notes)}</p></article>`}
 function paymentsPage(){let rows=invoices();$('content').innerHTML=metrics(rows)+`<div class="panel"><h2>Daftar pembayaran</h2>${table(['Invoice','Pelanggan','Total','Dibayar','Sisa','Status','Aksi'],rows.map(r=>{let d=r.data,t=calc(d);return `<tr><td>${esc(d.number)}</td><td>${esc(d.buyer.name)}</td><td>${money(t.total)}</td><td>${money(t.paid)}</td><td>${money(t.balance)}</td><td>${pill(d)}</td><td>${btn('Detail / bayar','payment',r.id)}</td></tr>`}))}</div>`}
 function paymentForm(r){let d=r.data,t=calc(d);modal('Pembayaran '+d.number,`<p>Sisa tagihan: <strong>${money(t.balance)}</strong></p>${table(['Tanggal','Jumlah','Metode / referensi','Aksi'],(d.payments||[]).map(p=>`<tr><td>${esc(p.date)}</td><td>${money(p.amount)}</td><td>${esc(p.method)} / ${esc(p.reference)}</td><td>${btn('Batalkan','cancel-payment',r.id+'|'+p.id,'danger')}</td></tr>`))}${t.balance>0?`<form id="pay-form" style="margin-top:20px">${field('Tanggal bayar','date',today(),'date','required')}${field('Jumlah (Rp)','amount',t.balance,'number',`required min="0.01" max="${t.balance}" step="0.01"`)}${field('Metode pembayaran','method','Transfer')}${field('Referensi','reference')}<button>Catat pembayaran</button></form>`:''}`);if($('pay-form'))$('pay-form').onsubmit=e=>{e.preventDefault();action(async()=>{let p=Object.fromEntries(new FormData(e.target));p.amount=round(Number(p.amount));if(!Number.isFinite(p.amount)||p.amount<=0||p.amount>t.balance)throw Error('Jumlah pembayaran tidak valid.');let x=clone(d);x.payments.push({...p,id:uid()});await save('invoice',x,r);$('modal').close();render();toast('Pembayaran tercatat')})}}
 function reportRows(){let start=$('report-start')?.value||'',end=$('report-end')?.value||'';return invoices().filter(r=>(!start||r.data.date>=start)&&(!end||r.data.date<=end))}
@@ -52,12 +52,26 @@ function filename(s){return String(s).replace(/[^a-zA-Z0-9_.-]/g,'_').slice(0,10
 function download(blob,name){let u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
 async function saveBook(w,name){download(new Blob([await w.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name+'.xlsx')}
 function uniqueSheet(w,s){let base=String(s).replace(/[\\/*?:\[\]]/g,'_').slice(0,26)||'Invoice',n=base,i=2;while(w.getWorksheet(n))n=base+'_'+i++;return n}
-// InvoiceKu Pro v1.2 – Premium Invoice Design
+// InvoiceKu Pro v1.2.1 – Header & Logo Refinement
 const premiumThemes={blue:{accent:'17365D',soft:'EFF4FA',label:'Corporate Executive'},minimal:{accent:'20252C',soft:'F5F5F5',label:'Minimal Premium'},green:{accent:'087F5B',soft:'EAF6F1',label:'Modern Business'}};
 const premiumTheme=d=>premiumThemes[d.template]||premiumThemes.blue;
 const premiumDate=v=>new Intl.DateTimeFormat('id-ID',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(v+'T00:00:00Z'));
 const premiumMoney=v=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2}).format(v);
 const premiumQty=v=>new Intl.NumberFormat('id-ID',{maximumFractionDigits:8}).format(+v);
+// Keep historical logo when present. Only borrow current logo from the same seller.
+function invoiceLogo(d){
+  const saved=safeLogo(d.seller?.logo);if(saved&&logoDimensions(saved))return saved;
+  const c=company(), normalize=v=>String(v||'').trim().toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const name=normalize(d.seller?.name), current=normalize(c.name);
+  const fallback=safeLogo(c.logo);return name&&name===current&&logoDimensions(fallback)?fallback:'';
+}
+function logoDimensions(logo){
+  if(!logo)return null;
+  try{const bytes=atob(logo.split(',')[1]);const b=i=>bytes.charCodeAt(i),u16=i=>b(i)*256+b(i+1),u32=i=>u16(i)*65536+u16(i+2);let iw=0,ih=0;
+    if(logo.startsWith('data:image/png')){iw=u32(16);ih=u32(20)}else{let p=2;while(p+8<bytes.length){if(b(p++)!==255)break;let m=b(p++);while(m===255)m=b(p++);if(m===218||m===217)break;let l=u16(p);if([192,193,194,195,197,198,199,201,202,203,205,206,207].includes(m)){ih=u16(p+3);iw=u16(p+5);break}if(l<2)break;p+=l;}}
+    return Number.isFinite(iw)&&Number.isFinite(ih)&&iw>0&&ih>0?[iw,ih]:null;
+  }catch(e){return null;}
+}
 function invoiceSheet(w,d){
   const t=calc(d), theme=premiumTheme(d), color=theme.accent, ink='202D3C', muted='596779', line='DDE3EA', light=theme.soft;
   const minimal=d.template==='minimal', modern=d.template==='green';
@@ -72,16 +86,25 @@ function invoiceSheet(w,d){
   const cap=(r,a,b,v)=>put(r,a,b,v,{size:10,bold:true,color:muted});
   const text=v=>String(v??'').trim();
   let r=1;
-  // Minimal: title on left. Corporate: company on left. Modern: shaded title band.
-  const titleA=minimal?'A':'F',titleB=minimal?'E':'H',nameA=minimal?'F':'A',nameB=minimal?'H':'E';
-  const logo=safeLogo(d.seller.logo); const headerFill=modern?light:undefined;
-  put(r,titleA,titleB,'INVOICE',{size:29,bold:true,color,align:minimal?'left':'right',fill:headerFill});
-  put(r+1,titleA,titleB,d.number,{size:12,bold:true,color,align:minimal?'left':'right',fill:headerFill});height(r,37);height(r+1,24);
-  if(logo){try{const im=w.addImage({base64:logo,extension:logo.startsWith('data:image/png')?'png':'jpeg'});const bytes=atob(logo.split(',')[1]);let iw=0,ih=0;const b=i=>bytes.charCodeAt(i),u16=i=>b(i)*256+b(i+1),u32=i=>u16(i)*65536+u16(i+2);if(logo.startsWith('data:image/png')){iw=u32(16);ih=u32(20)}else{let p=2;while(p+8<bytes.length){if(b(p++)!==255)break;let m=b(p++);while(m===255)m=b(p++);if(m===218||m===217)break;let l=u16(p);if([192,193,194,195,197,198,199,201,202,203,205,206,207].includes(m)){ih=u16(p+3);iw=u16(p+5);break}if(l<2)break;p+=l}}if(iw>0&&ih>0){let k=Math.min(185/iw,65/ih);s.addImage(im,{tl:{col:minimal?5.15:0.15,row:0.08},ext:{width:iw*k,height:ih*k},editAs:'oneCell'})}}catch(e){console.warn('Logo skipped',e)}}
-  else {put(r,nameA,nameB,d.seller.name,{size:17,bold:true,color,align:minimal?'right':'left',fill:headerFill});height(r,Math.max(37,lines(d.seller.name,minimal?27:40)*22));}
-  r=3; if(logo){put(r,'A','H',d.seller.name,{size:16,bold:true,color});height(r,Math.max(25,lines(d.seller.name,75)*20));r++;}
-  for(const v of [d.seller.address,[d.seller.email,d.seller.phone].filter(Boolean).join('  |  '),d.seller.taxId?'NPWP: '+d.seller.taxId:''])if(text(v)){put(r,'A','H',v,{size:10,color:muted});height(r,Math.max(17,lines(v,95)*14+3));r++;}
-  put(r,'A','H','',{fill:color});height(r++,3);height(r++,10);
+  // Unified letterhead: white background, logo and seller together, one accent rule.
+  const logo=invoiceLogo(d), dims=logoDimensions(logo), hasLogo=!!dims;
+  const nameA=hasLogo?'C':'A';
+  const contact=[d.seller.email,d.seller.phone,d.seller.taxId?'NPWP: '+d.seller.taxId:''].filter(Boolean).join(' | ');
+  const width=hasLogo?30:48;
+  put(1,nameA,'E',d.seller.name,{size:17,bold:true,color,indent:1});
+  put(1,'F','H','INVOICE',{size:28,bold:true,color,align:'right'});
+  height(1,Math.max(36,lines(d.seller.name,width)*22));
+  put(2,nameA,'E',text(d.seller.address),{size:10,color:muted,indent:1});
+  put(2,'F','H',d.number,{size:12,bold:true,color,align:'right'});
+  height(2,Math.max(24,lines(d.seller.address,width)*15+5,lines(d.number,35)*16+5));
+  put(3,nameA,'E',contact,{size:10,color:muted,indent:1});
+  height(3,Math.max(22,lines(contact,width)*14+5));
+  if(hasLogo){
+    try{const [iw,ih]=dims,k=Math.min(105/iw,83/ih);const im=w.addImage({base64:logo,extension:logo.startsWith('data:image/png')?'png':'jpeg'});
+      s.addImage(im,{tl:{col:0.12,row:0.12},ext:{width:iw*k,height:ih*k},editAs:'oneCell'});
+    }catch(e){console.warn('Logo Excel tidak dapat disisipkan',e);}
+  }
+  r=4; height(r++,8);put(r,'A','H','',{fill:color});height(r++,3);height(r++,12);
   const buyerA=modern?'D':'A',buyerB=modern?'H':'D',metaA=modern?'A':'E',metaB=modern?'C':'H';
   cap(r,buyerA,buyerB,'DITAGIHKAN KEPADA');cap(r,metaA,metaB,'DETAIL INVOICE');height(r++,20);
   const buyer=[d.buyer.name,d.buyer.address,d.buyer.email].filter(text), meta=['Tanggal: '+premiumDate(d.date),'Jatuh tempo: '+premiumDate(d.due),'Mata uang: IDR'];
@@ -112,11 +135,18 @@ function pdf(d){
   function wrap(v,width,size=10,bold=false){doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);return doc.splitTextToSize(String(v||''),width);}
   function pageSpace(h){if(y+h>278){doc.addPage();y=17;}}
   function paragraph(v,x,width,opt={}){if(!v)return;let ls=wrap(v,width,opt.size||10,opt.bold),step=(opt.size||10)*.45;for(let l of ls){pageSpace(step+2);txt(l,x,y,opt);y+=step;}y+=2;}
-  if(modern){doc.setFillColor(soft);doc.roundedRect(L,10,180,29,2,2,'F');}
-  txt('INVOICE',minimal?L:R,24,{bold:true,size:28,color,align:minimal?'left':'right'});let numberLines=wrap(d.number,83,11);numberLines.forEach((l,i)=>txt(l,minimal?L:R,32+i*5,{size:11,color,align:minimal?'left':'right'}));
-  let hasLogo=false;if(safeLogo(d.seller.logo)){try{let prop=doc.getImageProperties(d.seller.logo),k=Math.min(43/prop.width,20/prop.height);doc.addImage(d.seller.logo,prop.fileType,minimal?R-prop.width*k:L,13,prop.width*k,prop.height*k);hasLogo=true}catch(e){console.warn(e)}}
-  if(!hasLogo){let ls=wrap(d.seller.name,77,15,true);if(ls.length<=2){ls.forEach((l,i)=>txt(l,minimal?R:L,20+i*7,{size:15,bold:true,color,align:minimal?'right':'left'}));hasLogo=false}else hasLogo=true;}
-  y=Math.max(43,34+numberLines.length*5);if(hasLogo)paragraph(d.seller.name,L,180,{bold:true,size:15,color});paragraph(d.seller.address,L,180,{color:muted});paragraph([d.seller.email,d.seller.phone,d.seller.taxId?'NPWP: '+d.seller.taxId:''].filter(Boolean).join(' | '),L,180,{size:9,color:muted});
+  // Match the Excel letterhead: logo + seller at left, invoice at right.
+  const logo=invoiceLogo(d);let sellerX=L;
+  if(logo){try{const prop=doc.getImageProperties(logo),k=Math.min(25/prop.width,23/prop.height);if(k>0&&Number.isFinite(k)){doc.addImage(logo,prop.fileType,L,15,prop.width*k,prop.height*k);sellerX=L+30;}}catch(e){console.warn('Logo PDF tidak dapat disisipkan',e);}}
+  const sellerWidth=113-sellerX;
+  let sy=21;
+  for(const [v,size,bold,c] of [[d.seller.name,15,true,color],[d.seller.address,10,false,muted],[[d.seller.email,d.seller.phone,d.seller.taxId?'NPWP: '+d.seller.taxId:''].filter(Boolean).join(' | '),9,false,muted]]){
+    if(!v)continue;for(const l of wrap(v,sellerWidth,size,bold)){if(sy>265){doc.addPage();sy=17;}txt(l,sellerX,sy,{size,bold,color:c});sy+=size*.45;}sy+=2;
+  }
+  const lastSellerPage=doc.getNumberOfPages();doc.setPage(1);
+  txt('INVOICE',R,24,{bold:true,size:28,color,align:'right'});
+  const numberLines=wrap(d.number,75,11);numberLines.forEach((l,i)=>txt(l,R,32+i*5,{size:11,color,align:'right'}));
+  doc.setPage(lastSellerPage);y=Math.max(43,sy+3,lastSellerPage===1?34+numberLines.length*5:0);
   pageSpace(12);doc.setDrawColor(color);doc.setLineWidth(.6);doc.line(L,y,R,y);y+=9;
   let buyer=[d.buyer.name,d.buyer.address,d.buyer.email].filter(Boolean),meta=['Tanggal: '+premiumDate(d.date),'Jatuh tempo: '+premiumDate(d.due),'Mata uang: IDR'];let bx=modern?85:L,mx=modern?L:120,bw=modern?110:96,mw=modern?64:75;
   pageSpace(12);txt('DITAGIHKAN KEPADA',bx,y,{size:9,bold:true,color:muted});txt('DETAIL INVOICE',mx,y,{size:9,bold:true,color:muted});y+=6;
