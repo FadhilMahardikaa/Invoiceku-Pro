@@ -2,7 +2,7 @@
 create table if not exists public.invoiceku_records (
  id uuid primary key default gen_random_uuid(),
  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
- kind text not null check (kind in ('invoice','customer','product','settings')),
+ kind text not null check (kind in ('invoice','customer','product','settings','expense')),
  data jsonb not null check (jsonb_typeof(data) = 'object'),
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now(),

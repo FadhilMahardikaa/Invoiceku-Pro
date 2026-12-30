@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>InvoiceKu Pro v2 — Premium Workspace</title>
+  <title>InvoiceKu Pro v6.0 — Business Suite</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -12,6 +12,12 @@
   <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
   <script defer src="config.js"></script>
+  <script defer src="workspace.js"></script>
+  <script defer src="finance.js"></script>
+  <script defer src="operations.js"></script>
+  <script defer src="intelligence.js"></script>
+  <script defer src="smart-import.js"></script>
+  <script defer src="report-automation.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -22,14 +28,14 @@
         <span class="showcase-pill">Business Workspace</span>
       </div>
       <div class="showcase-copy">
-        <span class="eyebrow">SMARTER INVOICING EXPERIENCE</span>
-        <h1>Invoice modern untuk bisnis yang lebih terorganisir.</h1>
-        <p>Kelola tagihan, pembayaran, pelanggan, dan laporan Excel/PDF profesional dalam satu workspace yang rapi dan mudah digunakan.</p>
+        <span class="eyebrow">BUSINESS MANAGEMENT</span>
+        <h1>Kelola penjualan dan keuangan bisnis dalam satu workspace.</h1>
+        <p>Kelola pemesanan, pengiriman, invoice, pembelian, piutang dan analisis bisnis secara terintegrasi.</p>
       </div>
       <div class="showcase-window">
         <div class="window-bar">
           <span></span><span></span><span></span>
-          <div class="window-address">https://invoiceku-pro.netlify.app</div>
+          <div class="window-address">InvoiceKu Pro</div>
         </div>
         <div class="window-content">
           <aside class="mini-side">
@@ -41,12 +47,12 @@
             <div class="mini-nav">Reports</div>
           </aside>
           <section class="mini-main">
-            <div class="mini-banner">Introducing smart billing workflow <button>Connect</button></div>
+            <div class="mini-banner">Business Overview</div>
             <div class="mini-stats">
-              <div><small>Drafts</small><strong>$28,250</strong></div>
-              <div><small>Completed</small><strong>$59,325</strong></div>
-              <div><small>Awaiting</small><strong>$59,325</strong></div>
-              <div><small>Overdue</small><strong>$82,430</strong></div>
+              <div><small>Drafts</small><strong>Rp28,25 jt</strong></div>
+              <div><small>Completed</small><strong>Rp59,32 jt</strong></div>
+              <div><small>Awaiting</small><strong>Rp59,32 jt</strong></div>
+              <div><small>Overdue</small><strong>Rp82,43 jt</strong></div>
             </div>
             <div class="mini-table">
               <div class="mini-table-head"></div>
@@ -71,7 +77,7 @@
         <button id="auth-theme" class="secondary icon-btn" type="button" aria-label="Ubah tema">☾</button>
       </div>
       <div class="auth-card">
-        <span class="eyebrow">INVOICEKU PRO V2</span>
+        <span class="eyebrow">INVOICEKU PRO V6.0</span>
         <h1 id="auth-title">Selamat datang kembali</h1>
         <p id="auth-info">Masuk untuk mengelola bisnis Anda.</p>
         <div class="auth-tabs" role="group" aria-label="Mode autentikasi">
@@ -117,10 +123,10 @@
       </div>
       <div class="side-search-wrap">
         <span class="side-search-icon">⌕</span>
-        <input class="side-search" placeholder="Search" aria-label="Search navigation" readonly>
+        <input class="side-search" placeholder="Cari menu" aria-label="Cari menu" readonly>
         <kbd>⌘ K</kbd>
       </div>
-      <small class="nav-label">MENU</small>
+      <label class="company-select">Workspace<select id="company-switch" aria-label="Pilih perusahaan"><option value="">Perusahaan utama</option></select></label>
       <nav id="nav"></nav>
       <div class="side-footer">
         <small class="nav-label">AKUN AKTIF</small>
@@ -142,7 +148,7 @@
       <div class="browser-frame">
         <div class="browser-topbar">
           <div class="browser-actions"><span></span><span></span><span></span></div>
-          <div class="browser-url">https://invoiceku-pro.netlify.app/workspace</div>
+          <div class="browser-url">InvoiceKu Pro / workspace</div>
           <div class="browser-tools">
             <button id="mobile-menu" class="secondary icon-btn" aria-label="Buka menu">☰</button>
             <button id="global-search" class="secondary search-trigger">⌕ Search <kbd>Ctrl K</kbd></button>
@@ -168,7 +174,7 @@
             <button id="new-invoice">+ Create invoice</button>
           </div>
           <div id="content"></div>
-          <footer>InvoiceKu Pro v2 · Premium UI/UX Experience</footer>
+          <footer>InvoiceKu Pro v6.0 · Business Suite</footer>
         </div>
       </div>
     </main>

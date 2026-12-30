@@ -64,3 +64,30 @@ h1,h2,h3{margin:0}p{line-height:1.6}.muted,small{color:var(--muted)}
     }
 }
 
+
+/* V3 Financial workspace */
+.finance-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-bottom:12px}
+.finance-metrics>.metric{border:1px solid var(--line);padding:16px;box-shadow:none;min-width:0;overflow-wrap:anywhere}
+.finance-metrics>.metric strong{font-size:clamp(17px,2vw,23px);letter-spacing:-.5px;font-variant-numeric:tabular-nums;margin:9px 0}
+.finance-metrics .caption{color:var(--muted);font-size:12px;line-height:1.4}
+#profit-preview{margin:12px 0}.finance-filter label{min-width:138px}.finance-filter{align-items:end}
+.item-table input[data-field=cost]{min-width:105px}.item-table input[data-field=price]{min-width:105px}.item-table input[data-field=qty]{min-width:68px}
+.aging-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin-top:12px}
+.aging-grid>div{border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+.aging-grid small,.aging-grid strong{display:block;overflow-wrap:anywhere}.aging-grid strong{font-size:16px;margin:8px 0}
+.aging-track{height:6px;border-radius:8px;overflow:hidden;background:var(--line)}.aging-track span{display:block;height:100%;background:#7c68e9;border-radius:8px}
+.sidebar-shell .module-label{padding:12px 9px 3px}.sidebar-shell .module-label:first-child{padding-top:2px}
+#workspace.collapsed .module-label{display:none}.sidebar-shell nav button{min-width:0}
+.stats-strip .metric strong{font-size:clamp(19px,2.1vw,27px);overflow-wrap:anywhere}
+@media(max-width:860px){#workspace.collapsed.mobile-open .sidebar-shell{width:260px}#workspace.collapsed.mobile-open .nav-text,#workspace.collapsed.mobile-open .module-label{display:block}}
+
+/* V6 modules retain the visual identity and mobile navigation from V3. */
+.company-select{font-size:11px;color:var(--muted);display:grid;gap:5px;max-width:100%}
+.company-select select{width:100%;font-size:13px;padding:9px;min-width:0}.collapsed .company-select{display:none}
+.sidebar-shell nav button .nav-text{white-space:normal;overflow-wrap:anywhere;text-align:left}
+.insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:12px}
+.insight-card{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--surface-2)}.insight-card.warning{border-color:#d97706}.insight-card p{font-size:13px;color:var(--muted);margin:7px 0 0;line-height:1.5}
+.ai-result{white-space:pre-wrap;line-height:1.6;margin-top:12px;overflow-wrap:anywhere}
+.op-sheet{margin-bottom:15px}.op-sheet h2{font-size:21px}.op-sheet h3{text-align:right;margin:12px 0}
+#smart-map .grid{margin-bottom:10px}#smart-map select{width:100%;min-width:0}#op-order-form .item-table input{min-width:80px}#op-order-form .item-table input[data-op-field=description]{min-width:160px}
+@media(max-width:860px){#workspace.collapsed.mobile-open .company-select{display:grid}}
